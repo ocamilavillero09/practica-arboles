@@ -1,0 +1,233 @@
+class BinaryTreeNode:
+    def __init__(self, data):
+        self.data = data
+        self.leftchild = None
+        self.rightchild = None
+        self.padre = None
+
+    def __str__(self, level=0):
+        ret = "  " * level + str(self.data) + "\n"
+        if self.leftchild:
+            ret += self.leftchild.__str__(level + 1)
+        if self.rightchild:
+            ret += self.rightchild.__str__(level + 1)
+        return ret
+
+
+def printTree(Node, prefix="", is_left=True):
+    if not Node:
+        return
+    if Node.rightchild:
+        printTree(Node.rightchild, prefix + ("│    " if is_left else "    "), False)
+    print(prefix + ("└── " if is_left else "┌── ") + str(Node.data))
+    
+    if Node.leftchild:
+        printTree(Node.leftchild, prefix + ("     " if is_left else "│   "), True)
+
+class Queue:
+
+  def __init__(self):
+    self.__list = []
+
+  def __str__(self):
+    return '--'.join(map(str,self.__list))
+
+
+  def enqueue(self,e):
+    self.__list.append(e)
+    return True
+
+  def dequeue(self):
+    if self.is_empty():
+      return "Error no es posible desencolar, no hay elementos"
+
+    return self.__list.pop(0)
+
+  def first(self):
+    if self.is_empty():
+      return "Error no es posible leer el primer elemento, no hay elementos"
+    return self.__list[0]
+
+  def is_empty(self):
+    return len(self.__list) == 0
+
+  def len(self):
+    return len(self.__list)
+
+class Paciente:
+    def __init__(self, id, nombre, orden_llegada, nivel_emergencia):
+        self.id = id
+        self.nombre = nombre
+        self.orden_llegada = orden_llegada
+        self.nivel_emergencia = nivel_emergencia
+
+    def __str__(self):
+        return f"{self.nombre} (ID: {self.id}, Emergencia: {self.nivel_emergencia}, Orden: {self.orden_llegada})"
+
+class Quirofano:
+    def __init__(self):
+        self.raiz = None
+
+    def registrarPaciente(self, paciente):
+        nuevo_nodo = BinaryTreeNode(paciente)
+
+        if self.raiz is None:
+            self.raiz = nuevo_nodo
+            return
+
+        q = Queue()
+        q.enqueue(self.raiz)
+
+        while not q.is_empty():
+            actual = q.dequeue()
+            if actual.leftchild is None:
+                actual.leftchild = nuevo_nodo
+                nuevo_nodo.padre = actual
+                break
+            else:
+                q.enqueue(actual.leftchild)
+
+            if actual.rightchild is None:
+                actual.rightchild = nuevo_nodo
+                nuevo_nodo.padre = actual
+                break
+            else:
+                q.enqueue(actual.rightchild)
+
+        self._heapify_up(nuevo_nodo)
+
+    def _heapify_up(self, nodo):
+        while nodo.padre is not None:
+            padre = nodo.padre
+            if self._comparar_pacientes(nodo.data, padre.data):
+                nodo.data, padre.data = padre.data, nodo.data
+                nodo = padre
+            else:
+                break
+
+    def _comparar_pacientes(self, p1, p2):
+        if p1.nivel_emergencia < p2.nivel_emergencia:
+            return True
+        elif p1.nivel_emergencia == p2.nivel_emergencia:
+          if p1.orden_llegada < p2.orden_llegada:
+            return True 
+        else:
+            return False 
+
+    def obtenerPacientePrioritario(self):
+        if self.raiz is None:
+            print("No hay pacientes en el quirófano.")
+            return None
+        return self.raiz.data
+
+    def programarCirugia(self):
+        if self.raiz is None:
+            print("No hay pacientes para programar cirugía.")
+            return None
+
+        if self.raiz.leftchild is None and self.raiz.rightchild is None:
+            paciente = self.raiz.data
+            self.raiz = None
+            return paciente
+
+        q = Queue()
+        q.enqueue(self.raiz)
+        ultimo = None
+        while not q.is_empty():
+            ultimo = q.dequeue()
+            if ultimo.leftchild:
+                q.enqueue(ultimo.leftchild)
+            if ultimo.rightchild:
+                q.enqueue(ultimo.rightchild)
+
+        paciente_prioritario = self.raiz.data
+        self.raiz.data = ultimo.data
+
+        if ultimo.padre.leftchild == ultimo:
+            ultimo.padre.leftchild = None
+        else:
+            ultimo.padre.rightchild = None
+
+        self._heapify_down(self.raiz)
+        return paciente_prioritario
+
+    def _heapify_down(self, nodo):
+        while nodo:
+            menor = nodo
+            if nodo.leftchild and self._comparar_pacientes(nodo.leftchild.data, menor.data):
+                menor = nodo.leftchild
+            if nodo.rightchild and self._comparar_pacientes(nodo.rightchild.data, menor.data):
+                menor = nodo.rightchild
+            if menor != nodo:
+                nodo.data, menor.data = menor.data, nodo.data
+                nodo = menor
+            else:
+                break
+
+    def verPacientesEnEspera(self):
+        if self.raiz is None:
+            print("No hay pacientes en espera.")
+            return
+
+        q = Queue()
+        q.enqueue(self.raiz)
+        print(" Lista general de pacientes en espera (orden del heap):")
+        while not q.is_empty():
+            nodo = q.dequeue()
+            p = nodo.data
+            print(f"ID: {p.id}, Nombre: {p.nombre}, Emergencia: {p.nivel_emergencia}, Orden llegada: {p.orden_llegada}")
+            if nodo.leftchild:
+                q.enqueue(nodo.leftchild)
+            if nodo.rightchild:
+                q.enqueue(nodo.rightchild)
+
+    def verPacientesPorNivel(self, nivel):
+        if self.raiz is None:
+            print("No hay pacientes registrados.")
+            return
+
+        q = Queue()
+        q.enqueue(self.raiz)
+        encontrados = []
+
+        while not q.is_empty():
+            nodo = q.dequeue()
+            p = nodo.data
+            if p.nivel_emergencia == nivel:
+                encontrados.append(p)
+            if nodo.leftchild:
+                q.enqueue(nodo.leftchild)
+            if nodo.rightchild:
+                q.enqueue(nodo.rightchild)
+
+        if not encontrados:
+            print(f"No hay pacientes con nivel de emergencia {nivel}.")
+        else:
+            print(f"Pacientes con nivel de emergencia {nivel}:")
+            for p in encontrados:
+                print(f"ID: {p.id}, Nombre: {p.nombre}, Orden llegada: {p.orden_llegada}")
+
+q = Quirofano()
+q.registrarPaciente(Paciente(1, "Ana", 1, 3))
+q.registrarPaciente(Paciente(2, "Luis", 2, 2))
+q.registrarPaciente(Paciente(3, "Marta", 3, 1))
+q.registrarPaciente(Paciente(4, "Juan", 4, 2))
+q.registrarPaciente(Paciente(5, "Elena", 5, 3))
+
+print("\n Estado inicial del heap (árbol):")
+printTree(q.raiz)
+
+print("\n")
+q.verPacientesEnEspera()
+
+print("\n")
+q.verPacientesPorNivel(2)
+
+print("\n Paciente prioritario actual:")
+print(q.obtenerPacientePrioritario())
+
+paciente_atendido = q.programarCirugia()
+print(f"Cirugía realizada a: {paciente_atendido}")
+
+print("\n Estado del heap tras la cirugía:")
+printTree(q.raiz)
